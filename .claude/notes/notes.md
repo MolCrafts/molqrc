@@ -29,19 +29,20 @@ QR-Code-generator.
 The fidelity script, `upstream.expected.diff`, `fmt.sh` and the Clippy allow-list
 are gone. `cargo fmt --all` and full Clippy apply to the whole crate.
 
-## Licence declaration (2026-08-07)
+## Licence declaration (2026-12-08)
 
-The project is licensed **file by file**: `MIT AND BSD-3-Clause`.
+The project is licensed **BSD-3-Clause**; the text is `LICENSE`.
 
-- `src/` (engine) — MIT, Copyright (c) Project Nayuki, as a derivative of
-  upstream's library (updated 2026-11-16; was "byte for byte").
-- Everything else — BSD-3-Clause, Copyright (c) 2024-2026 Roy Kid.
+- The eleven engine files in `src/` derived from Project Nayuki's `qrcodegen`
+  (every file there except `tests.rs`) carry its MIT notice: each header names
+  `LICENSE-MIT`, which reproduces the notice.
+- Both `Cargo.toml` manifests and `molqrc_web/pkg/package.json` declare
+  `license = "BSD-3-Clause"`. `wasm/` and `molqrc_web/pkg/` hold copies of
+  `LICENSE` and `LICENSE-MIT`, since the compiled `.wasm` links the engine.
+- `LICENSE-BSD-3-CLAUSE` is gone; its text is in `LICENSE`.
 
-Texts live in `LICENSE-MIT` and `LICENSE-BSD-3-CLAUSE`; `LICENSE` explains the
-split. Both `Cargo.toml` manifests declare `license = "MIT AND BSD-3-Clause"`,
-including the wasm crate, whose compiled `.wasm` statically links the MIT engine.
-
-Supersedes the 2026-08-06 decision to declare the crate BSD-3-Clause only.
+This replaces the 2026-08-07 decision to license file by file as
+`MIT AND BSD-3-Clause`, which the 0.2.0 entry of `CHANGELOG.md` records.
 
 ## Two independent verification layers (2026-08-06)
 

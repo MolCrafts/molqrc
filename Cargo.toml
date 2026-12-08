@@ -8,9 +8,9 @@ repository = "https://github.com/MolCrafts/molqrc"
 readme = "README.md"
 keywords = ["qr-code", "barcode", "encoder", "image"]
 categories = ["encoding", "multimedia::images"]
-# The engine (src/) is derived from Project Nayuki's qrcodegen and stays under
-# its MIT licence; everything else is BSD-3-Clause. See LICENSE.
-license = "MIT AND BSD-3-Clause"
+# The project is BSD-3-Clause (LICENSE). The eleven engine files in src/ derived
+# from Project Nayuki's qrcodegen carry its MIT notice, reproduced in LICENSE-MIT.
+license = "BSD-3-Clause"
 # The web demo carries a committed wasm build; keeping it out of the crate
 # tarball avoids shipping a binary artifact to crates.io. tests/ needs the git
 # dev-dependency, which the published manifest drops.
