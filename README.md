@@ -1,237 +1,212 @@
-<div align="center">
+# molqrc
 
-<h1>
-  <img src=".github/assets/moko.svg" alt="" height="48" align="absmiddle">
-  &nbsp;molqrc
-</h1>
+[![CI](https://img.shields.io/github/actions/workflow/status/MolCrafts/molqrc/test.yml?label=CI)](https://github.com/MolCrafts/molqrc/actions/workflows/test.yml)
+[![License](https://img.shields.io/badge/license-BSD--3--Clause-blue)](LICENSE)
 
-<p><strong>High-quality QR Code generator library in Rust.</strong></p>
+## Vision
 
-<p>
-  <img src="https://img.shields.io/github/actions/workflow/status/MolCrafts/molqrc/test.yml?style=flat-square&logo=githubactions&logoColor=white&label=CI" alt="CI">
-  <img src="https://img.shields.io/badge/rust-stable-orange?style=flat-square&logo=rust&logoColor=white" alt="Rust">
-  <img src="https://img.shields.io/badge/license-MIT%20AND%20BSD--3--Clause-18432B?style=flat-square" alt="License">
-</p>
+A QR code generated in a browser should match the one produced by a native
+program down to the last module. molqrc makes that agreement testable across
+payload sizes, encoding modes and error-correction levels.
 
-<p>
-  <a href="#quick-start"><b>Quick start</b></a> &nbsp;&middot;&nbsp;
-  <a href="#molcrafts-ecosystem"><b>Ecosystem</b></a>
-</p>
+## Example
 
-</div>
-
-molqrc is a QR Code generator library for Rust, derived from
-[Project Nayuki's qrcodegen](https://www.nayuki.io/page/qr-code-generator-library)
-and conformance-tested against it.
-It supports versions 1–40, all four error-correction levels, automatic mode
-detection, manual mask selection, and outputs the raw module grid of the QR symbol.
-
-## Capabilities
-
-| Area | Capability |
-|------|------------|
-| Encoding | QR versions 1–40, automatic smallest-version selection within a range |
-| Error correction | All four ECL levels (Low / Medium / Quartile / High), Reed-Solomon, optional ECL boost |
-| Modes | Automatic mode detection — Numeric, Alphanumeric, Byte; explicit ECI |
-| Masking | All 8 mask patterns, or automatic best-mask selection |
-| Segment API | Mixed-mode encoding from explicit segments |
-| Output | Raw modules via `qr.get_module(x, y)`; SVG / ASCII rendering in the WASM crate |
-
-> Kanji mode is present in the `QrSegmentMode` enum but has no constructor,
-> as in upstream's Rust library. CJK text is encoded as UTF-8 in
-> Byte mode, which is what virtually every QR reader expects.
-
-## Correctness
-
-The engine is a modular Rust rewrite of Project Nayuki's
-[`qrcodegen`](https://github.com/nayuki/QR-Code-generator). Correctness is
-defined by agreement with that library, and `cargo test` checks it module for
-module. The reference is a dev-dependency pinned to upstream commit
-[`bcfe1b0`](https://github.com/nayuki/QR-Code-generator/tree/bcfe1b018cec5f1f91b5705eca5bb4cdd34e9f8d).
-
-`tests/conformance.rs` runs every case through both libraries. They must return
-the same version, ECC level, mask and modules, or the same error with the same
-numbers. The cases are:
-
-- **Capacity:** for every version × ECC level × mode (numeric, alphanumeric,
-  byte), the longest payload that fits and one character more.
-  The standard's absolute limits (7089 digits, 4296 alphanumeric, 2953 bytes)
-  are also tested through `encode_text`/`encode_binary`.
-- **Character-count fields:** 2<sup>n</sup>−1 and 2<sup>n</sup> characters for
-  every mode, across the field-width steps at versions 9/10 and 26/27. This
-  includes Kanji and ECI segments built with `QrSegment::new`.
-- **Every version × level × mask** through `encode_codewords`, plus automatic
-  masking of degenerate payloads (all 0x00, all 0xFF, 0xAA). Also 6000 sparse payloads
-  where the dark/light balance rule decides the mask.
-- **ECI designators** at each width edge (127/128, 16383/16384, 999999), segment
-  factories and mode detection over the first 12288 code points, and random
-  mixed segment lists.
-- **A seeded copy of Nayuki's cross-language batch tester** (the trial
-  distribution of the removed `qrcodegen-batch-test.py`).
-
-`tests/panics.rs` checks that invalid arguments panic exactly where the
-reference panics. Every test gate has been mutation-checked: injected bugs in
-masks, format and version bits, Reed-Solomon, interleaving, capacity tables,
-penalty rules and segment encoding each fail the suite.
-
-`./scripts/verify-wasm-parity.sh` additionally encodes 32 text × ECC-level cases
-through the compiled WebAssembly build and diffs every module against native
-output. This catches a `wasm-bindgen` or `wasm-opt` regression that the native
-tests cannot see.
-
-## Install
-
-Add to your `Cargo.toml`:
-
-```toml
-[dependencies]
-molqrc = "0.1"
-```
-
-## Quick start
+The first call lets the encoder choose the version and mask. The loop
+prints the resulting grid. The second call fixes the version and mask so
+the program can check both decisions.
 
 ```rust
-use molqrc::{QrCode, QrCodeEcc};
+use molqrc::{Mask, QrCode, QrCodeEcc, QrSegment, Version};
 
 let qr = QrCode::encode_text("Hello, world!", QrCodeEcc::Medium).unwrap();
 for y in 0..qr.size() {
-    for x in 0..qr.size() {
-        print!("{}", if qr.get_module(x, y) { "██" } else { "  " });
-    }
-    println!();
+    let row: String = (0..qr.size())
+        .map(|x| if qr.get_module(x, y) { '#' } else { ' ' })
+        .collect();
+    println!("{row}");
 }
-```
 
-### Manual operation
-
-```rust
-use molqrc::{QrCode, QrCodeEcc, QrSegment, Version, Mask};
-
-let text = "3141592653589793238462643383";
-let segs = QrSegment::make_segments(text);
+let segs = QrSegment::make_segments("3141592653589793238462643383");
 let qr = QrCode::encode_segments_advanced(
-    &segs, QrCodeEcc::High,
-    Version::new(5), Version::new(5), Some(Mask::new(2)), false,
-).unwrap();
+    &segs,
+    QrCodeEcc::High,
+    Version::new(5),
+    Version::new(5),
+    Some(Mask::new(2)),
+    false,
+)
+.unwrap();
+assert_eq!((qr.version(), qr.mask()), (Version::new(5), Mask::new(2)));
 ```
 
-## WebAssembly
-
-The `wasm/` crate (`molqrc-wasm`) exposes the generator to JavaScript via
-`wasm-bindgen` and ships to npm as `@molcrafts/molqrc-wasm`:
-
-```bash
-npm install @molcrafts/molqrc-wasm
-```
+In JavaScript the bindings take the error-correction level as an ordinal from
+0 (Low) to 3 (High). `qr_encode` returns the grid with the chosen version and
+mask, and `qr_svg` returns a complete SVG document:
 
 ```js
-import { qr_encode, qr_svg } from '@molcrafts/molqrc-wasm';
+import init, { qr_encode, qr_svg } from "./pkg/molqrc.js";
 
-// Full control: ECC ordinal (0=L,1=M,2=Q,3=H), minimum version, mask
-// (-1 = auto, 0..=7 = forced). No automatic ECC boost.
-const res = qr_encode('Hello, world!', 1, 1, -1);
+await init();
+
+// text, level, minimum version, mask (-1 selects the mask automatically)
+const res = qr_encode("Hello, world!", 1, 1, -1);
 res.side;     // side length in modules
-res.version;  // 1..=40
-res.mask;     // 0..=7
-res.modules;  // Uint8Array, row-major, 1 = dark — length side*side
+res.version;  // 1 to 40
+res.mask;     // 0 to 7
+res.modules;  // Uint8Array, row-major, 1 = dark
 
-// Standalone SVG (scale = pixels per module, 4-module quiet zone).
-const svg = qr_svg('Hello, world!', 1, 8);
+// text, level, pixels per module
+const svg = qr_svg("Hello, world!", 1, 8);
 ```
 
-| Export | Returns |
-|--------|---------|
-| `qr_encode(text, ecl, versionMin, maskMode)` | `QrResult { side, version, mask, modules }` |
-| `qr_modules(text, ecl)` | `Uint8Array` row-major grid (ECC boost enabled) |
-| `qr_side(text, ecl)` | side length in modules |
-| `qr_svg(text, ecl, scale)` | standalone SVG string |
-| `qr_ascii(text, ecl, border)` | terminal preview — one line per module row, `##` = dark |
+The Rust passages are the examples of the crate documentation, and the import
+is the one used by [`molqrc_web/index.html`](molqrc_web/index.html).
 
-`qr_encode` honours the requested ECC level exactly; `qr_modules` / `qr_side` /
-`qr_svg` / `qr_ascii` go through `encode_text`, which may raise the ECC level
-when doing so is free. That is why the two can pick different masks for the same
-input.
+## From segments to a grid
 
-### Building
+The encoder chooses a version, builds error-correction blocks, places the data
+and scores candidate masks. It returns the module grid so callers can choose
+how to draw it. The WebAssembly bindings also provide SVG and text output.
+
+The implementation derives from Project Nayuki’s
+[qrcodegen](https://www.nayuki.io/page/qr-code-generator-library). The
+conformance suite compares encoding decisions and individual modules against
+the reference and checks native and browser builds for agreement.
+
+molqrc has not reached 1.0, and breaking changes may be made in a minor
+release.
+
+## Building molqrc
+
+Version 0.2.0 is not published on crates.io or npm; molqrc is used from the
+repository. In a Cargo project it is declared as a Git dependency:
+
+```toml
+[dependencies]
+molqrc = { git = "https://github.com/MolCrafts/molqrc" }
+```
+
+`master` is the release branch and `dev` the development branch; `branch`,
+`tag` or `rev` selects one.
+
+Building from a checkout requires the stable Rust toolchain, which
+`rust-toolchain.toml` selects together with the `wasm32-unknown-unknown`
+target. The tests fetch qrcodegen from its Git repository at a pinned commit.
 
 ```bash
-# npm package (bundler target)
+git clone https://github.com/MolCrafts/molqrc.git
+cd molqrc
+cargo build
+cargo test --workspace
+```
+
+The WebAssembly bindings are built with `wasm-pack`, and the parity check
+additionally needs Node.js:
+
+```bash
 wasm-pack build wasm --release --target bundler --scope molcrafts --out-name molqrc
-
-# web demo (loaded directly as an ES module)
 wasm-pack build wasm --release --target web --out-dir ../molqrc_web/pkg --out-name molqrc
+./scripts/verify-wasm-parity.sh
 ```
 
-## Web demo
+The first command writes the npm package `@molcrafts/molqrc-wasm` to
+`wasm/pkg`; the second writes the ES module that the web application loads.
 
-Serve the page (a static server is required — ES modules and WebAssembly
-do not load over `file://`):
+## Conformance
 
-```bash
-python3 -m http.server -d molqrc_web 8000
-# open http://localhost:8000
-```
+The reference is qrcodegen at upstream commit
+[`bcfe1b0`](https://github.com/nayuki/QR-Code-generator/tree/bcfe1b018cec5f1f91b5705eca5bb4cdd34e9f8d),
+a development dependency of the crate. `cargo test` runs every case below
+through both libraries and requires the same version, level, mask and modules,
+or the same error with the same numbers.
 
-`molqrc_web/index.html` is an interactive QR designer that encodes text live in
-the browser via the WASM core: theme presets, module styles (squares / rounded /
-circles), custom colours, optional title/subtitle, an advanced panel (ECL,
-minimum version, mask), and PNG (`toDataURL`) / SVG download.
+- [`tests/conformance.rs`](tests/conformance.rs)
+  - Capacity: for every version, level and mode, the longest payload that fits
+    and one character more; the absolute limits of 7089 digits, 4296
+    alphanumeric characters and 2953 bytes
+  - Character-count fields: the limits of each field width, across the steps
+    at versions 9/10 and 26/27, including Kanji and ECI segments built with
+    `QrSegment::new`
+  - Every version, level and mask through `encode_codewords`
+  - Automatic masking of payloads for which the dark/light balance rule
+    decides the mask
+  - ECI designators at each change of width
+  - Segment factories and mode detection, and mixed segment lists
+  - The trial distribution of the batch tester that qrcodegen formerly shipped
+- [`tests/panics.rs`](tests/panics.rs): invalid arguments panic where the
+  reference panics, and nowhere else
+- `src/tests.rs`: known-answer tests of the internal stages
+- [`scripts/verify-wasm-parity.sh`](scripts/verify-wasm-parity.sh): the
+  compiled WebAssembly build encodes a set of texts at all four levels
+  identically to the native library
 
-## Development
+## Documentation
 
-```bash
-cargo test --workspace                    # unit, conformance and WASM-crate tests
-cargo clippy --workspace --all-targets    # lints
-cargo fmt --all                           # format
-./scripts/verify-wasm-parity.sh           # compiled wasm == native
-```
+- The API reference is generated from the source with `cargo doc --open`.
+- [CHANGELOG.md](CHANGELOG.md) records the changes of each version.
+- The web application is served from a checkout with
+  `python3 -m http.server -d molqrc_web 8000`; it does not load from a
+  `file://` address.
+- [Issue tracker](https://github.com/MolCrafts/molqrc/issues) for bug reports
+  and feature requests.
 
-The engine lives in `src/`, one module per concern:
-- `segment.rs`, `bits.rs`: segments and bit packing;
-- `capacity.rs`: version geometry and codeword tables;
-- `reed_solomon.rs`: error correction and interleaving;
-- `canvas.rs`: function patterns, codeword placement and masks;
-- `penalty.rs`: automatic mask choice;
-- `qrcode.rs`: the encoding pipeline.
+## Directory organization
 
-`src/tests.rs` holds known-answer tests for the internals, with values from
-Nayuki's C test suite.
+- [`src`](src): The engine, one module per stage: `segment.rs` and `bits.rs`
+  (segments and bit packing), `capacity.rs` (version geometry and codeword
+  tables), `reed_solomon.rs` (error correction and interleaving), `canvas.rs`
+  (function patterns, codeword placement, masks), `penalty.rs` (mask scoring),
+  `qrcode.rs` (the encoding pipeline)
+- [`tests`](tests): Conformance and panic tests against qrcodegen
+- [`wasm`](wasm): The crate `molqrc-wasm`, WebAssembly bindings and renderers
+- [`molqrc_web`](molqrc_web): The web application and a committed WebAssembly
+  build of the bindings
+- [`examples`](examples): The program that writes native output for the
+  WebAssembly parity check
+- [`scripts`](scripts): The WebAssembly parity check
 
-## MolCrafts ecosystem
+## Contributing
 
-| Project | Role |
-|---------|------|
-| [molpy](https://github.com/MolCrafts/molpy)     | Python toolkit — the shared molecular data model & workflow layer |
-| [molrs](https://github.com/MolCrafts/molrs)     | Rust core — molecular data structures & compute kernels (native + WASM) |
-| [molpack](https://github.com/MolCrafts/molpack) | Packmol-grade molecular packing (Rust + Python) |
-| [molvis](https://github.com/MolCrafts/molvis)   | WebGL molecular visualization & editing |
-| [molexp](https://github.com/MolCrafts/molexp)   | Workflow & experiment-management platform |
-| [molnex](https://github.com/MolCrafts/molnex)   | Molecular machine-learning framework |
-| [molq](https://github.com/MolCrafts/molq)       | Unified job queue — local / SLURM / PBS / LSF |
-| [molcfg](https://github.com/MolCrafts/molcfg)   | Layered configuration library |
-| [mollog](https://github.com/MolCrafts/mollog)   | Structured logging, stdlib-compatible |
-| [molhub](https://github.com/MolCrafts/molhub)   | Molecular dataset hub |
-| [molmcp](https://github.com/MolCrafts/molmcp)   | MCP server for the ecosystem |
-| [molrec](https://github.com/MolCrafts/molrec)   | Atomistic record specification |
+Changes are submitted as pull requests against the `dev` branch; `master` is
+the release branch. The output of the engine must remain identical to that of
+qrcodegen: a change in behaviour is a conformance failure, not a test to be
+updated.
 
 ## License
 
-`MIT AND BSD-3-Clause` — licensed file by file:
+molqrc is distributed under the [BSD 3-Clause License](LICENSE); the QR Code
+engine derives from Project Nayuki's qrcodegen and retains its MIT notice in
+[LICENSE-MIT](LICENSE-MIT).
 
-| Scope | License | |
-|-------|---------|--|
-| QR Code engine — `src/` except `src/tests.rs` | **MIT**, Copyright (c) Project Nayuki | [LICENSE-MIT](LICENSE-MIT) |
-| Everything else — `tests/`, `wasm/`, `molqrc_web/`, `scripts/`, `examples/`, docs | **BSD-3-Clause**, Copyright (c) 2024-2026 Roy Kid | [LICENSE-BSD-3-CLAUSE](LICENSE-BSD-3-CLAUSE) |
+## Capabilities
 
-The engine is derived from Project Nayuki's `qrcodegen`, so it keeps that
-library's MIT licence and copyright notice. Binary artifacts (the crates.io
-package, the npm package, the `.wasm` files) contain both and are distributed
-under `MIT AND BSD-3-Clause`.
-
-See [LICENSE](LICENSE) for the full explanation.
-
-<hr>
-
-<div align="center">
-<sub>Crafted with 💚 by <a href="https://github.com/MolCrafts">MolCrafts</a></sub>
-</div>
+- Encoding
+  - Versions: 1 to 40, with the smallest version in a given range chosen
+    automatically
+  - Error correction: levels Low, Medium, Quartile and High, Reed–Solomon
+    coding with block interleaving, optional raising of the level when the
+    chosen version still holds the data
+  - Masks: all eight patterns, forced or selected by the lowest penalty score
+  - Input: Unicode text (`encode_text`), binary data (`encode_binary`),
+    segment lists (`encode_segments`, `encode_segments_advanced`) and data
+    codewords (`encode_codewords`)
+- Segments
+  - Modes: numeric, alphanumeric and byte, detected from the text by
+    `QrSegment::make_segments`
+  - Extended Channel Interpretation designators
+  - Mixed-mode symbols from explicit segments
+  - Raw segments of any mode through `QrSegment::new`; there is no Kanji
+    encoder, and CJK text is encoded as UTF-8 in byte mode
+- Output
+  - Module grid: `QrCode::size` and `QrCode::get_module`
+  - Errors: `DataTooLong`, with the bits needed and the bits available
+- WebAssembly bindings
+  - Grid with metadata: `qr_encode`
+  - Grid only: `qr_modules`, `qr_side`
+  - Renderers: `qr_svg` (one path element, four-module quiet zone) and
+    `qr_ascii`
+- Web application
+  - [`molqrc_web/index.html`](molqrc_web/index.html): a static page that
+    encodes in the browser, with colour themes, an optional title and
+    subtitle, controls for error-correction level, minimum version and mask,
+    and PNG and SVG download

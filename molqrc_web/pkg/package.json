@@ -3,7 +3,7 @@
   "type": "module",
   "description": "WebAssembly bindings for the molqrc QR Code generator",
   "version": "0.2.0",
-  "license": "MIT AND BSD-3-Clause",
+  "license": "BSD-3-Clause",
   "repository": {
     "type": "git",
     "url": "https://github.com/MolCrafts/molqrc"
@@ -12,7 +12,6 @@
     "molqrc_bg.wasm",
     "molqrc.js",
     "molqrc.d.ts",
-    "LICENSE-BSD-3-CLAUSE",
     "LICENSE-MIT"
   ],
   "main": "molqrc.js",

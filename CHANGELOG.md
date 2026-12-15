@@ -19,7 +19,11 @@ breaking changes may land in a minor release).
   `BitBuffer` implement `Debug` and `Hash` where they did not.
   - `DataTooLong` is now `Copy` and `PartialEq`.
   - `BitBuffer` is now `Default`.
-- The engine keeps its MIT licence as a derivative of `qrcodegen`.
+- **The project is licensed BSD-3-Clause** ([LICENSE](LICENSE)); both crates
+  and the npm package declare `BSD-3-Clause` instead of `MIT AND BSD-3-Clause`.
+  The eleven engine files derived from `qrcodegen` carry its MIT notice,
+  reproduced in [LICENSE-MIT](LICENSE-MIT). `LICENSE-BSD-3-CLAUSE` is removed;
+  its text is in `LICENSE`.
 
 ### Added
 
@@ -69,8 +73,7 @@ previous C core with Python `ctypes` bindings is gone.
   engine (`src/lib.rs`) keeps Project Nayuki's original MIT licence, since it is
   upstream's file byte for byte rather than a derivative rewrite; everything
   else stays BSD-3-Clause. Previously the crate declared BSD-3-Clause alone.
-  See [LICENSE](LICENSE), [LICENSE-MIT](LICENSE-MIT) and
-  [LICENSE-BSD-3-CLAUSE](LICENSE-BSD-3-CLAUSE).
+  See the [BSD license text](LICENSE) and [upstream MIT notice](LICENSE-MIT).
 - `qr_ascii` / `render_ascii` no longer emit each row twice. Modules were
   already two characters wide, so the doubling made the preview render about
   twice as tall as it is wide; output is now one line per module row. This

@@ -1,8 +1,9 @@
 MIT License
 
-Applies to the QR Code engine — `src/` — which is derived from Project
-Nayuki's qrcodegen. See LICENSE for how this repository is licensed as
-a whole.
+molqrc is distributed under the BSD 3-Clause License in LICENSE. The
+eleven engine files in `src/` that are derived from Project Nayuki's
+qrcodegen retain its notice, reproduced below; each names this file in
+its header.
 
 QR Code generator library (Rust)
 
