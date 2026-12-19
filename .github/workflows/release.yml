@@ -21,7 +21,7 @@ jobs:
     permissions:
       contents: read
     name: release
-    uses: MolCrafts/molcrafts-ci/.github/workflows/context.yml@3cc26f4ff1b8b6d09365d677c4a05cc8cbb70a76
+    uses: MolCrafts/molcrafts-ci/.github/workflows/context.yml@f545bed45f7b6314d81b926fdb7e819f040eeafd
 
   # Never publish a release that fails the correctness guarantees (format,
   # clippy, tests and the Nayuki conformance suite on every OS, wasm/native parity).
@@ -61,7 +61,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: MolCrafts/molcrafts-ci/actions/setup-rust@3cc26f4ff1b8b6d09365d677c4a05cc8cbb70a76
+      - uses: MolCrafts/molcrafts-ci/actions/setup-rust@f545bed45f7b6314d81b926fdb7e819f040eeafd
       # Only the root `molqrc` crate goes to crates.io; molqrc-wasm ships to npm.
       - run: cargo publish --locked -p molqrc --dry-run
 
@@ -73,10 +73,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: MolCrafts/molcrafts-ci/actions/setup-rust@3cc26f4ff1b8b6d09365d677c4a05cc8cbb70a76
+      - uses: MolCrafts/molcrafts-ci/actions/setup-rust@f545bed45f7b6314d81b926fdb7e819f040eeafd
         with:
           cache: release-wasm
-      - uses: MolCrafts/molcrafts-ci/actions/setup-wasm@3cc26f4ff1b8b6d09365d677c4a05cc8cbb70a76
+      - uses: MolCrafts/molcrafts-ci/actions/setup-wasm@f545bed45f7b6314d81b926fdb7e819f040eeafd
       - name: Build
         run: wasm-pack build wasm --release --target bundler --scope molcrafts --out-name molqrc
       - name: Pack
@@ -100,7 +100,7 @@ jobs:
     environment: crates-io
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: MolCrafts/molcrafts-ci/actions/setup-rust@3cc26f4ff1b8b6d09365d677c4a05cc8cbb70a76
+      - uses: MolCrafts/molcrafts-ci/actions/setup-rust@f545bed45f7b6314d81b926fdb7e819f040eeafd
       # --locked publishes exactly the dependency set that was tested.
       - name: Publish
         run: cargo publish --locked -p molqrc
@@ -121,7 +121,7 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: MolCrafts/molcrafts-ci/actions/setup-wasm@3cc26f4ff1b8b6d09365d677c4a05cc8cbb70a76
+      - uses: MolCrafts/molcrafts-ci/actions/setup-wasm@f545bed45f7b6314d81b926fdb7e819f040eeafd
         with:
           registry-url: https://registry.npmjs.org
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2

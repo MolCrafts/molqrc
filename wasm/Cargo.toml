@@ -3,10 +3,9 @@ name = "molqrc-wasm"
 version = "0.2.0"
 edition = "2021"
 description = "WebAssembly bindings for the molqrc QR Code generator"
-# The bindings themselves are BSD-3-Clause, but the compiled .wasm statically
-# links the MIT-licensed engine from src/lib.rs, so the published artifact
-# carries both licences.
-license = "MIT AND BSD-3-Clause"
+# BSD-3-Clause (LICENSE). The compiled module links the engine files derived from
+# Project Nayuki's qrcodegen; their MIT notice is reproduced in LICENSE-MIT.
+license = "BSD-3-Clause"
 homepage = "https://github.com/MolCrafts/molqrc"
 repository = "https://github.com/MolCrafts/molqrc"
 
