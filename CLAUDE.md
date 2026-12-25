@@ -61,18 +61,23 @@ For non-trivial work, prefer:
 
 ## CI
 
-The MolCrafts CI scheme, shared jobs from `MolCrafts/molcrafts-ci` pinned to an
-immutable SHA (`3cc26f4`). Every workflow starts with the shared `context` job;
-its `tier` output picks fast (a feature-branch push to MolCrafts: Linux only)
-or full (fork pushes, `dev`/`master`, pull requests, tags: Linux, macOS,
-Windows), and `skip-pr` skips a pull request inside a fork that its push
-already ran. The toolchain is whatever `rust-toolchain.toml` names, locally and
-in CI (setup-rust).
+Install the hooks once per clone, and `molci` once per machine:
 
-| workflow | jobs |
-|---|---|
-| `test.yml` | `test / lint` (`cargo fmt --all --check`, clippy `-D warnings`, rustdoc `-D warnings`), `test / rust (<os>)` (unit + conformance), `test / wasm` (wasm-pack build + wasm/native parity), `test / workflows` (check-workflows), `test / result` |
-| `release.yml` | `v*` tag on MolCrafts: re-runs `test.yml`, checks the tag against both crate versions, publishes `molqrc` to crates.io (`crates-io` environment, `CARGO_REGISTRY_TOKEN`) and `@molcrafts/molqrc-wasm` to npm (`npm` environment, `NPM_TOKEN`); `workflow_dispatch` = dry run |
+```bash
+uv tool install "molcrafts-ci @ git+https://github.com/MolCrafts/molcrafts-ci@v1"
+uvx pre-commit install
+```
+
+A commit formats its own files. A push runs the checks of `.github/ci.toml` that
+it affects: clippy and the tests. `master` runs every check on Linux, with
+rustdoc and wasm, then the tests on macOS and Windows; a pull request from a fork
+gets the push checks on Linux. The scheme is described in
+[molcrafts-ci](https://github.com/MolCrafts/molcrafts-ci/blob/dev/docs/ci.md).
+
+A `v*` tag runs `release.yml`: `test.yml`, the tag against both crate versions,
+`molqrc` to crates.io (`crates-io` environment, `CARGO_REGISTRY_TOKEN`) and
+`@molcrafts/molqrc-wasm` to npm (`npm` environment, `NPM_TOKEN`);
+`workflow_dispatch` is its dry run.
 
 `.github/release.toml` declares the publishing targets. `test / result` is the
 one required status check (`ci` ruleset on `dev` and `master`); `protect-master`

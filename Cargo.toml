@@ -14,7 +14,7 @@ license = "BSD-3-Clause"
 # The web demo carries a committed wasm build; keeping it out of the crate
 # tarball avoids shipping a binary artifact to crates.io. tests/ needs the git
 # dev-dependency, which the published manifest drops.
-exclude = ["molqrc_web/", ".github/", ".claude/", "CLAUDE.md", "scripts/", "tests/", "**/.DS_Store"]
+exclude = ["molqrc_web/", ".github/", ".pre-commit-config.yaml", ".claude/", "CLAUDE.md", "scripts/", "tests/", "**/.DS_Store"]
 
 [lib]
 name = "molqrc"

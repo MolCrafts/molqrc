@@ -1,0 +1,33 @@
+# The checks of this repository: MolCrafts/molcrafts-ci/docs/ci.md.
+[tools]
+rust = true
+
+[check.clippy]
+paths = ["src/*", "wasm/*", "tests/*", "examples/*", "Cargo.*", "rust-toolchain.toml"]
+run = "cargo clippy --workspace --all-targets -- -D warnings"
+
+# Includes tests/conformance.rs: every case must match Project Nayuki's
+# qrcodegen (a git dev-dependency) module for module.
+[check.test]
+paths = ["src/*", "wasm/*", "tests/*", "examples/*", "README.md", "Cargo.*", "rust-toolchain.toml"]
+os = ["linux", "macos", "windows"]
+run = "cargo test --workspace"
+
+[check.docs]
+stage = "master"
+run = "RUSTDOCFLAGS='-D warnings' cargo doc --workspace --no-deps"
+
+# The npm package exactly as release.yml builds it, then its output against the
+# native library's.
+[check.wasm]
+stage = "master"
+node = "24"
+setup = "scripts/ci-setup-wasm.sh"
+run = [
+  "wasm-pack build wasm --release --target bundler --scope molcrafts --out-name molqrc",
+  "scripts/verify-wasm-parity.sh",
+]
+
+[check.lint]
+stage = "master"
+run = "uvx pre-commit run --all-files --show-diff-on-failure"
