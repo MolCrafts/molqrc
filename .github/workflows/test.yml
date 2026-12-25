@@ -48,13 +48,9 @@ jobs:
     if: needs.context.outputs.skip-pr != 'true'
     needs:
     - context
-    name: test / rust (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: ${{ fromJSON(needs.context.outputs.tier == 'full' && '["ubuntu-latest", "macos-latest", "windows-latest"]' || '["ubuntu-latest"]') }}
-    steps:
+    name: test / rust (ubuntu-latest)
+    runs-on: ubuntu-latest
+    steps: &rust-steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: MolCrafts/molcrafts-ci/actions/setup-rust@f545bed45f7b6314d81b926fdb7e819f040eeafd
         with:
@@ -96,9 +92,21 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
     - uses: MolCrafts/molcrafts-ci/actions/check-workflows@f545bed45f7b6314d81b926fdb7e819f040eeafd
 
+  # macOS and Windows start once every Linux job passed.
+  rust-ports:
+    if: needs.context.outputs.skip-pr != 'true' && needs.context.outputs.tier == 'full'
+    needs: [context, lint, rust, wasm, workflow-policy]
+    name: test / rust (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    steps: *rust-steps
+
   result:
     name: test / result
-    needs: [context, lint, rust, wasm, workflow-policy]
+    needs: [context, lint, rust, wasm, workflow-policy, rust-ports]
     if: always()
     runs-on: ubuntu-latest
     steps:
