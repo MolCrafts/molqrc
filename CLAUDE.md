@@ -74,12 +74,12 @@ rustdoc and wasm, then the tests on macOS and Windows; a pull request from a for
 gets the push checks on Linux. The scheme is described in
 [molcrafts-ci](https://github.com/MolCrafts/molcrafts-ci/blob/dev/docs/ci.md).
 
-A `v*` tag runs `release.yml`: `test.yml`, the tag against both crate versions,
+A `v*` tag runs `release.yml`: the tag must be both crate versions, on
+`master`, with `test.yml` passed there; then
 `molqrc` to crates.io (`crates-io` environment, `CARGO_REGISTRY_TOKEN`) and
 `@molcrafts/molqrc-wasm` to npm (`npm` environment, `NPM_TOKEN`);
 `workflow_dispatch` is its dry run.
 
-`.github/release.toml` declares the publishing targets. `test / result` is the
-one required status check (`ci` ruleset on `dev` and `master`); `protect-master`
-requires a pull request and blocks force pushes and deletion on `master`.
+`test / result` is the one required status check (`ci` ruleset on `dev` and
+`master`); `protect-master` requires a pull request and blocks force pushes and deletion on `master`.
 Work lands on `dev`; `master` is the release branch.
