@@ -22,7 +22,7 @@ run = "RUSTDOCFLAGS='-D warnings' cargo doc --workspace --no-deps"
 [check.wasm]
 stage = "master"
 node = "24"
-setup = "scripts/ci-setup-wasm.sh"
+wasm = true
 run = [
   "wasm-pack build wasm --release --target bundler --scope molcrafts --out-name molqrc",
   "scripts/verify-wasm-parity.sh",
