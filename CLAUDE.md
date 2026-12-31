@@ -22,15 +22,21 @@ mol_project:
 
 ## What this repo is
 
-`molqrc` is a Rust QR Code generator library (Version 1–40) — a faithful port of
-Project Nayuki's `qrcodegen`. It produces the raw module grid of a QR symbol.
+`molqrc` is a Rust QR Code generator library (Version 1–40), derived from
+Project Nayuki's `qrcodegen` and conformance-tested against it. It produces the
+raw module grid of a QR symbol.
 
 ## Where things live
 
-- Library source: `src/lib.rs`
-- Test suite: `src/tests.rs` (`#[cfg(test)] mod tests`)
+- Engine: `src/` — `lib.rs` re-exports; `segment.rs`/`bits.rs` (segments),
+  `capacity.rs` (tables), `reed_solomon.rs` (ECC + interleave), `canvas.rs`
+  (drawing, masks), `penalty.rs` (mask choice), `qrcode.rs` (pipeline)
+- Known-answer tests of internals: `src/tests.rs`
+- Conformance against Nayuki's `qrcodegen` (git dev-dependency): `tests/conformance.rs`,
+  `tests/panics.rs`
 - WASM bindings crate: `wasm/` (`molqrc-wasm`)
 - Web app (interactive QR designer): `molqrc_web/` (built wasm in `molqrc_web/pkg/`)
+- Verification + tooling: `scripts/`, native reference dump in `examples/`
 - Passive project knowledge: `.claude/notes/`
 - Active runtime specs: `.claude/specs/`
 
@@ -45,27 +51,35 @@ For non-trivial work, prefer:
 ## What must never change casually
 
 - Public Rust API in `src/lib.rs` (`QrCode`, `QrSegment`, `QrCodeEcc`, …)
-- Fidelity to the upstream Project Nayuki `qrcodegen` algorithm
+- Output identical to Project Nayuki's `qrcodegen` (pinned dev-dependency,
+  upstream `bcfe1b0`): same version, level, mask and modules, same errors, same
+  panics. `tests/conformance.rs` is the correctness argument. A behaviour change
+  is a conformance failure, not a test to update. Every new test gate must be
+  shown to fail under a deliberately injected bug.
 
 <!-- mol-agent:bootstrap:managed end -->
 
 ## CI
 
-One workflow per kind of work; shared setup comes from
-`MolCrafts/molcrafts-ci/actions/<name>@master`. `test / tier` picks the tier:
-the *fast* tier runs on a feature-branch push to MolCrafts; the *full* tier on
-every push to a fork (so a branch is proven before its pull request), on
-`dev`/`master`/`main` on MolCrafts, on pull requests, tags and dispatches. A
-pull request inside a fork is skipped (its push already ran the full tier).
-The toolchain is whatever `rust-toolchain.toml` names, locally and in CI
-(setup-rust).
+Install the hooks once per clone, and `molci` once per machine:
 
-| workflow | fast tier (feature branch on MolCrafts) | full tier (fork pushes, dev/master/main, PRs, tags) | MolCrafts only |
-|---|---|---|---|
-| `lint.yml` | `lint / rust` (fmt, clippy `-D warnings`, rustdoc `-D warnings`) | same | — |
-| `test.yml` | `test / tier`, `test / rust (ubuntu-latest)` | `test / tier`, `test / rust ({ubuntu,macos,windows}-latest)`, `test / wasm` (wasm32 build) | — |
-| `release.yml` | — | — | `v*` tag: lint + test + `release / crates` (`cargo publish`); `workflow_dispatch` = dry run (`cargo publish --dry-run`) |
+```bash
+uv tool install "molcrafts-ci @ git+https://github.com/MolCrafts/molcrafts-ci@v1"
+uvx pre-commit install
+```
 
-The `protect-master` ruleset on `master` requires a pull request, blocks force
-pushes and deletion, and requires `test / tier` and the full-tier `lint /` and `test /`
-checks. Releases need the `CARGO_REGISTRY_TOKEN` secret on MolCrafts.
+A commit formats its own files. A push runs every check of `.github/ci.toml`
+that it can break, to the end. GitHub repeats all of them on Linux, for a pull
+request into `master` or from a fork, and on macOS too after the merge into
+`master`. The scheme is described in
+[molcrafts-ci](https://github.com/MolCrafts/molcrafts-ci/blob/dev/docs/ci.md).
+
+A `v*` tag runs `release.yml`: the tag must be both crate versions, on
+`master`, with `test.yml` passed there; then
+`molqrc` to crates.io (`crates-io` environment, `CARGO_REGISTRY_TOKEN`) and
+`@molcrafts/molqrc-wasm` to npm (`npm` environment, `NPM_TOKEN`);
+`workflow_dispatch` is its dry run.
+
+`test / result` is the one required status check (`ci` ruleset on `dev` and
+`master`); `protect-master` requires a pull request and blocks force pushes and deletion on `master`.
+Work lands on `dev`; `master` is the release branch.

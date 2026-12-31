@@ -1,17 +1,29 @@
 [package]
 name = "molqrc"
-version = "0.1.1"
+version = "0.2.0"
 edition = "2021"
-description = "High-quality QR Code generator library — a faithful Rust port of Project Nayuki's qrcodegen"
-homepage = "https://www.nayuki.io/page/qr-code-generator-library"
+description = "QR Code generator library, conformance-tested against Project Nayuki's qrcodegen"
+homepage = "https://github.com/MolCrafts/molqrc"
 repository = "https://github.com/MolCrafts/molqrc"
 readme = "README.md"
 keywords = ["qr-code", "barcode", "encoder", "image"]
 categories = ["encoding", "multimedia::images"]
+# The project is BSD-3-Clause (LICENSE). The eleven engine files in src/ derived
+# from Project Nayuki's qrcodegen carry its MIT notice, reproduced in LICENSE-MIT.
 license = "BSD-3-Clause"
+# The web demo carries a committed wasm build; keeping it out of the crate
+# tarball avoids shipping a binary artifact to crates.io. tests/ needs the git
+# dev-dependency, which the published manifest drops.
+exclude = ["molqrc_web/", ".github/", ".pre-commit-config.yaml", ".claude/", "CLAUDE.md", "scripts/", "tests/", "**/.DS_Store"]
 
 [lib]
 name = "molqrc"
 
 [workspace]
 members = ["wasm"]
+
+[dev-dependencies]
+# The reference implementation the engine is checked against
+# (tests/conformance.rs). Pinned to an upstream commit; a dev-dependency
+# without a version is dropped from the published manifest.
+qrcodegen = { git = "https://github.com/nayuki/QR-Code-generator", rev = "bcfe1b018cec5f1f91b5705eca5bb4cdd34e9f8d" }
